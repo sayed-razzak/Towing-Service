@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4800" height="300" viewBox="0 0 4800 300">
+<defs>
+<pattern id="lights" width="22" height="16" patternUnits="userSpaceOnUse"><path stroke="#ffc170" stroke-width="2" d="M1 4h5m5 8h4"/></pattern>
+<path id="sky" d="M0 300v-44h38v-32h21v-36h21v40h12V110h31v116h18V168h33v80h19v-58h24v-28h40v70h28v-80h22v-21h25v93h60V112h42v123h17v-48h23v-40h47v75h56V104h38v106h21V78h8V58h13V31h3v27h13v20h8v130h31v-60h45v41h27v19h19v-90h23v81h51v-69h49v100h42V90h8V67h25v23h6v137h15v-52h11v-20h16v20h14v43h53v-41h29v68h33v11h13v44z"/>
+</defs>
+<g id="coastline"><use href="#sky" fill="#344565"/><use href="#sky" fill="url(#lights)" opacity=".42"/>
+<path fill="#172c48" d="M255 300Q297 147 258 35L322 16Q282 130 322 300M790 300V114Q801 52 838 40V300"/>
+<path fill="none" stroke="#c78463" stroke-width="4" d="M255 299Q297 147 258 35L322 16M790 299V114Q801 52 838 40"/>
+<path fill="#12243a" d="M0 255h1200v45H0z"/>
+</g><use href="#coastline" x="1200"/><use href="#coastline" x="2400"/><use href="#coastline" x="3600"/></svg>
