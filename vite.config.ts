@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { readFileSync, writeFileSync } from "node:fs";
 import { b } from "./src/business";
+import { heroId, photoProps } from "./src/images";
+const hero = photoProps(heroId, "hero");
 const origin =
   process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL &&
@@ -34,6 +36,8 @@ export default defineConfig({
       name: "metadata",
       transformIndexHtml(html) {
         return html
+          .replace("@heroSrcSet", hero.srcSet)
+          .replace("@heroSizes", hero.sizes)
           .replace(
             "@seo",
             `<title>${b.title}</title><meta name="description" content="${b.description}">

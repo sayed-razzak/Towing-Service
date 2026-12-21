@@ -23,6 +23,7 @@ import {
   CarTaxiFront,
 } from "lucide-react";
 import { b } from "./business";
+import { heroId, photoProps, servicePhotos } from "./images";
 
 function WhatsApp() {
   return (
@@ -52,9 +53,11 @@ function Header() {
   const [open, set] = useState(false);
   const [active, select] = useState("home");
   const toggle = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
   useEffect(() => {
     const sections = links.map(([id]) => document.getElementById(id)!);
     function scroll() {
+      header.current?.toggleAttribute("data-scrolled", window.scrollY > 4);
       select(
         sections.filter((e) => e.getBoundingClientRect().top < 150).at(-1)
           ?.id || "home",
@@ -66,6 +69,7 @@ function Header() {
   }, []);
   return (
     <header
+      ref={header}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           set(false);
@@ -141,15 +145,7 @@ function Hero() {
   return (
     <section id="home">
       <div className="photo">
-        <img
-          src="/hero1536.webp"
-          srcSet="/hero768.webp 768w, /hero1536.webp 1536w"
-          sizes="(max-width:800px) 100vw, 59vw"
-          width="1536"
-          height="1024"
-          fetchPriority="high"
-          alt="سطحة هيدروليكية تنقل سيارة على كورنيش جدة"
-        />
+        <img {...photoProps(heroId, "hero")} fetchPriority="high" />
       </div>
       <div className="wrap">
         <div className="copy">
@@ -199,6 +195,18 @@ const benefits = [
   [ShieldCheck, "العناية بسيارتك", "الاهتمام بالمركبة أثناء التحميل والنقل."],
   [MessagesSquare, "سهولة التواصل", "تواصل مباشر عبر الاتصال أو واتساب."],
 ] as const;
+function followLight(event: React.PointerEvent<HTMLElement>) {
+  if (
+    event.pointerType !== "mouse" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+  const card = event.currentTarget;
+  const { left, top } = card.getBoundingClientRect();
+  card.style.setProperty("--light-x", event.clientX - left + "px");
+  card.style.setProperty("--light-y", event.clientY - top + "px");
+}
+
 function Services() {
   return (
     <>
@@ -206,17 +214,14 @@ function Services() {
         <h2>خدماتنا</h2>
         <p>نوفر خدمات سحب ونقل السيارات داخل جدة وخارجها على مدار الساعة.</p>
         <div className="cards grid grid-cols-2 lg:grid-cols-4">
-          {b.services.map(([name, text, alt], i) => {
+          {b.services.map(([name, text], i) => {
             const Icon = icons[i];
             return (
-              <article key={name}>
+              <article key={name} onPointerMove={followLight}>
                 <div className="thumb">
                   <img
                     loading="lazy"
-                    width="410"
-                    height="272"
-                    src={"/" + i + "-s.webp"}
-                    alt={alt}
+                    {...photoProps(servicePhotos[i], "card")}
                   />
                 </div>
                 <i>
@@ -295,13 +300,7 @@ function Gallery() {
               dialog.current?.showModal();
             }}
           >
-            <img
-              src={"/" + n + "-s.webp"}
-              loading="lazy"
-              width="762"
-              height="506"
-              alt={b.services[n][2]}
-            />
+            <img {...photoProps(servicePhotos[n], "gallery")} loading="lazy" />
             <Maximize2 size={20} />
           </button>
         ))}
@@ -317,8 +316,7 @@ function Gallery() {
         <img
           loading="lazy"
           key={index}
-          src={"/" + slides[index] + ".webp"}
-          alt={b.services[slides[index]][2]}
+          {...photoProps(servicePhotos[slides[index]], "lightbox")}
         />
         <div className="flex justify-between p-3">
           {controls(true)}
@@ -432,7 +430,7 @@ function Footer() {
       <div className="wrap">
         <img
           loading="lazy"
-          src="/dark.svg"
+          src="/full.svg"
           width="270"
           height="50"
           alt={b.brand}
