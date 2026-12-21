@@ -23,7 +23,8 @@ import {
   CarTaxiFront,
 } from "lucide-react";
 import { b } from "./business";
-import { heroId, photoProps, servicePhotos } from "./images";
+import { HeroCarousel } from "./HeroCarousel";
+import { photoProps, servicePhotos } from "./images";
 
 function WhatsApp() {
   return (
@@ -144,9 +145,7 @@ function Actions({ dock = false }) {
 function Hero() {
   return (
     <section id="home">
-      <div className="photo">
-        <img {...photoProps(heroId, "hero")} fetchPriority="high" />
-      </div>
+      <HeroCarousel />
       <div className="wrap">
         <div className="copy">
           <div className="status">متاحون لخدمتكم على مدار الساعة</div>

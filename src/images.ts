@@ -53,7 +53,10 @@ export function variants(id: PhotoId, frame: Frame, original: string) {
   const offset = trimTop[id];
   const crop =
     offset !== undefined && frame !== "lightbox"
-      ? "c_crop,g_north,y_" + offset + ",h_856/"
+      ? "c_crop,g_north,y_" +
+        offset +
+        (frame === "hero" ? ",w_1086" : "") +
+        ",h_856/"
       : "";
   return widths
     .filter((w) => offset === undefined || w <= 1080)
