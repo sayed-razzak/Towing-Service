@@ -1,0 +1,15 @@
+{
+  "video": "https://res.cloudinary.com/ddxjgw0im/video/upload/v1797925642/satha-hydraulic-jeddah/videos/flatbed-jeddah.mp4",
+  "poster": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797925594/satha-hydraulic-jeddah/thumbnails/hydraulic-jeddah.webp",
+  "logo": "",
+  "vehicles": {
+    "red-sports-car": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927234/satha-hydraulic-jeddah/vehicles/red-sports-car.png",
+    "blue-coupe": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927241/satha-hydraulic-jeddah/vehicles/blue-coupe.jpg",
+    "luxury-car-night": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927256/satha-hydraulic-jeddah/vehicles/luxury-car-night.png",
+    "purple-supercar": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927261/satha-hydraulic-jeddah/vehicles/purple-supercar.jpg",
+    "enclosed-racer": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927275/satha-hydraulic-jeddah/vehicles/enclosed-racer.png",
+    "enclosed-sedan": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927281/satha-hydraulic-jeddah/gallery/enclosed-sedan.jpg",
+    "red-coupe-loading": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927287/satha-hydraulic-jeddah/gallery/red-coupe-loading.jpg",
+    "enclosed-yellow": "https://res.cloudinary.com/ddxjgw0im/image/upload/v1797927302/satha-hydraulic-jeddah/gallery/enclosed-yellow.jpg"
+  }
+}

@@ -3,12 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  deliveryFolder,
-  heroId,
-  servicePhotos,
-  variants,
-} from "../src/images.ts";
+import { deliveryFolder, originalPhotos, variants } from "../src/images.ts";
 
 const [mode, input] = process.argv.slice(2);
 if (!input || !["upload", "verify"].includes(mode)) {
@@ -83,7 +78,9 @@ async function verify(id, original) {
         id,
     );
   const frames =
-    id === heroId ? ["hero", "card", "lightbox"] : ["card", "lightbox"];
+    id === "tow-truck-fleet"
+      ? ["hero", "card", "lightbox"]
+      : ["card", "lightbox"];
   const urls = new Set([
     original,
     ...frames.flatMap((frame) =>
@@ -107,7 +104,7 @@ async function verify(id, original) {
 
 const urls = mode === "verify" ? JSON.parse(await readFile(input, "utf8")) : {};
 const verified = {};
-for (const id of servicePhotos) {
+for (const id of originalPhotos) {
   const url = mode === "upload" ? await upload(id) : urls[id];
   await verify(id, url);
   verified[id] = url;

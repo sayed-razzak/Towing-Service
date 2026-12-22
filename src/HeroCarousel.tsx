@@ -1,10 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { heroId, photoProps, servicePhotos } from "./images";
+import { Pause, Play } from "lucide-react";
+import { photoProps, showcase as photos } from "./images";
+import { Arrows, Dots, swipe } from "./PhotoControls";
 
-const photos = [
-  heroId,
-  ...servicePhotos.filter((id) => id !== heroId),
-] as const;
 const wrap = (index: number) => (index + photos.length) % photos.length;
 const motion = "(prefers-reduced-motion: reduce)";
 
@@ -17,7 +15,8 @@ export function HeroCarousel() {
   const [visible, setVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [hover, setHover] = useState(false);
-  const [focus, setFocus] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [interaction, resetTimer] = useState(0);
   const [pressed, setPressed] = useState(false);
 
   useEffect(() => {
@@ -27,6 +26,10 @@ export function HeroCarousel() {
       setReduced(media.matches);
       setVisible(inView && !document.hidden);
     };
+    const preference = () => {
+      setPaused(media.matches);
+      update();
+    };
     const observer =
       window.IntersectionObserver &&
       new IntersectionObserver(([entry]) => {
@@ -34,21 +37,33 @@ export function HeroCarousel() {
         update();
       });
     observer?.observe(viewport.current!);
-    media.addEventListener("change", update);
+    media.addEventListener("change", preference);
     document.addEventListener("visibilitychange", update);
-    update();
+    preference();
     return () => {
       observer?.disconnect();
-      media.removeEventListener("change", update);
+      media.removeEventListener("change", preference);
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
 
   useEffect(() => {
-    if (!visible || reduced || hover || focus || pressed) return;
-    const timer = window.setInterval(() => setStep(1), 5000);
+    if (!visible || paused || hover || pressed) return;
+    const timer = window.setInterval(() => {
+      if (!document.querySelector(".intro")) setStep((current) => current || 1);
+    }, 2000);
     return () => window.clearInterval(timer);
-  }, [visible, reduced, hover, focus, pressed]);
+  }, [visible, paused, hover, pressed, interaction]);
+
+  function move(delta: number) {
+    resetTimer((n) => n + 1);
+    if (!step) setStep(delta);
+  }
+  function jump(target: number) {
+    const distance = wrap(target - index);
+    move(distance > photos.length / 2 ? distance - photos.length : distance);
+  }
+  const direction = Math.sign(step);
 
   // Translate one frame, then re-centre the same keyed image before paint.
   // Only the current photo and its immediate neighbours need to be mounted.
@@ -56,7 +71,7 @@ export function HeroCarousel() {
     if (!step) return;
     const row = track.current!;
     const next = row.querySelector<HTMLImageElement>(
-      '[data-offset="' + step + '"] img',
+      '[data-offset="' + direction + '"] img',
     )!;
     let cancelled = false;
     let tween: gsap.core.Tween | undefined;
@@ -70,8 +85,8 @@ export function HeroCarousel() {
       if (cancelled) return;
       if (!library) return finish();
       tween = library.gsap.to(row, {
-        xPercent: step * 100,
-        duration: 1.5,
+        xPercent: direction * 100,
+        duration: 0.7,
         ease: "power2.inOut",
         onComplete: finish,
       });
@@ -83,72 +98,82 @@ export function HeroCarousel() {
       next.removeEventListener("load", slide);
       tween?.revert();
     };
-  }, [index, step, reduced]);
+  }, [index, step, direction, reduced]);
 
   return (
     <div
-      className="photo"
-      ref={viewport}
-      tabIndex={0}
-      role="group"
-      aria-label="صور السطحات"
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") setHover(true);
-      }}
-      onPointerLeave={() => setHover(false)}
-      onFocus={(e) => setFocus(e.currentTarget.matches(":focus-visible"))}
-      onBlur={() => setFocus(false)}
+      className="carousel"
+      role="region"
+      aria-roledescription="عارض صور"
+      aria-label="صور نقل السيارات"
       onKeyDown={(e) => {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         e.preventDefault();
-        setFocus(true);
-        if (!step) setStep(e.key === "ArrowRight" ? 1 : -1);
+        move(e.key === "ArrowLeft" ? 1 : -1);
       }}
-      onPointerDown={(e) => {
-        if (!e.isPrimary || e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        start.current = { x: e.clientX, y: e.clientY };
-        setPressed(true);
-      }}
-      onPointerUp={(e) => {
-        if (!e.isPrimary || !start.current) return;
-        const dx = e.clientX - start.current.x,
-          dy = e.clientY - start.current.y;
-        if (!step && Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy))
-          setStep(Math.sign(dx));
-      }}
-      onLostPointerCapture={() => {
-        start.current = null;
-        setPressed(false);
-      }}
+      onFocus={() => resetTimer((n) => n + 1)}
     >
-      <div ref={track} className="hero-track">
-        {(visible || step ? [-1, 0, 1] : [0]).map((offset) => {
-          const id = photos[wrap(index + offset)];
-          return (
-            <div
-              key={id}
-              data-offset={offset}
-              data-fit={id === heroId ? undefined : "contain"}
-              aria-hidden={offset !== 0}
-              style={{ insetInlineStart: offset * 100 + "%" }}
-            >
-              <img
-                {...photoProps(id, "hero")}
-                draggable={false}
-                onLoad={({ currentTarget: img }) => {
-                  if (id === heroId) return;
-                  // Reuse the decoded responsive photo behind any exposed edges.
-                  img.parentElement?.style.setProperty(
-                    "--backdrop",
-                    'url("' + img.currentSrc + '")',
-                  );
-                }}
-                fetchPriority={offset === 0 ? "high" : "low"}
-              />
-            </div>
-          );
-        })}
+      <div
+        className="photo"
+        ref={viewport}
+        tabIndex={0}
+        role="group"
+        aria-label="صور السطحات"
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") setHover(true);
+        }}
+        onPointerLeave={() => setHover(false)}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          start.current = { x: e.clientX, y: e.clientY };
+          setPressed(true);
+        }}
+        onPointerUp={(e) => {
+          if (!e.isPrimary || !start.current) return;
+          move(swipe(e.clientX - start.current.x, e.clientY - start.current.y));
+        }}
+        onLostPointerCapture={() => {
+          start.current = null;
+          setPressed(false);
+        }}
+      >
+        <div ref={track} className="hero-track">
+          {(visible || step ? [-1, 0, 1] : [0]).map((offset) => {
+            const id =
+              photos[wrap(index + (offset === direction ? step : offset))];
+            return (
+              <div
+                key={id}
+                data-offset={offset}
+                aria-hidden={offset !== 0}
+                style={{ insetInlineStart: offset * 100 + "%" }}
+              >
+                <img
+                  {...photoProps(id, "hero")}
+                  draggable={false}
+                  fetchPriority={offset === 0 ? "high" : "low"}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="carousel-controls">
+        <Arrows move={move} />
+        <Dots total={photos.length} active={index} jump={jump} />
+        <button
+          type="button"
+          className="playback"
+          aria-label={paused ? "تشغيل العرض التلقائي" : "إيقاف العرض التلقائي"}
+          onClick={() => setPaused(!paused)}
+        >
+          {paused ? (
+            <Play size={17} fill="currentColor" />
+          ) : (
+            <Pause size={17} fill="currentColor" />
+          )}
+        </button>
       </div>
     </div>
   );
