@@ -86,15 +86,23 @@
   #ads-choice div { display: flex; gap: 10px; margin-top: 10px; }
   #ads-choice button { flex: 1; padding: 9px; border-radius: 12px; font-weight: 700; background: #fff1e8; color: #982914; }
   #ads-choice button:hover { background: #ffdfcb; }
-  @media (max-width: 800px), (max-height: 480px) {
+  /* Stay beside the desktop call dock and above the mobile call bar. */
+  @media (min-width: 801px) {
+    #ads-choice { left: 76px; right: auto; width: min(370px, 44vw - 76px); max-height: 60dvh; overflow: auto; }
+  }
+  @media (max-width: 800px) {
     #ads-choice { bottom: calc(86px + env(safe-area-inset-bottom)); max-height: 60dvh; overflow: auto; }
+  }
+  @media (max-width: 800px) and (max-height: 680px) {
+    #ads-choice { padding: 8px 12px; font-size: 13px; line-height: 1.45; }
+    #ads-choice div { margin-top: 6px; }
   }
 </style>
 @seo
 </head><body><div id="root"><a href="@tel">اتصل الآن</a></div><script type="module" src="/src/main.tsx"></script>
 <button id="ads-settings" type="button" aria-controls="ads-choice" hidden>إعدادات قياس الإعلانات</button>
 <aside id="ads-choice" aria-label="قياس الإعلانات" tabindex="-1" hidden>
-  <p>نستخدم Google لقياس زيارات الموقع دون ملفات تعريف الارتباط. هل تسمح باستخدام هذه الملفات لمشاركة نقرات الاتصال مع Google وقياس نتائج الإعلانات؟</p>
+  <p>نقيس الزيارات مع Google دون ملفات تعريف الارتباط. هل تسمح باستخدام هذه الملفات لقياس نقرات الاتصال؟</p>
   <div>
     <button type="button" value="yes">أوافق</button>
     <button type="button" value="no">أرفض</button>
