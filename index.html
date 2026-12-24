@@ -6,5 +6,98 @@
 <link rel="preconnect" href="https://res.cloudinary.com">
 <link rel="preload" as="image" imagesrcset="@heroSrcSet" imagesizes="@heroSizes" fetchpriority="high">
 <link rel="preload" href="/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Google Ads: measurement only on this campaign's production site. -->
+<script>
+(() => {
+  if (location.hostname !== "satha-hydraulic-jeddah.vercel.app") return;
+
+  const key = "jeddah:ads-measurement:v1";
+  let choice = null;
+  try { choice = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  window.gtag = gtag;
+  function consent(mode) {
+    const status = choice === "yes" ? "granted" : "denied";
+    gtag("consent", mode, {
+      ad_storage: status, ad_user_data: status,
+      ad_personalization: "denied", analytics_storage: "denied"
+    });
+  }
+  consent("default");
+  gtag("set", "ads_data_redaction", true);
+  gtag("set", "allow_ad_personalization_signals", false);
+  gtag("js", new Date());
+  let loaded = false;
+  function loadTag() {
+    if (loaded || choice === "no") return;
+    loaded = true;
+    const tag = document.createElement("script");
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtm.js?id=AW-11502442847";
+    document.head.appendChild(tag);
+  }
+  loadTag();
+
+  // Preserve native dialing even when Google is delayed or blocked.
+  document.addEventListener("click", event => {
+    if (choice !== "yes" || !event.isTrusted || event.button !== 0) return;
+    if (!event.target.closest?.('a[href="tel:+966506218261"]')) return;
+    gtag("event", "conversion", { send_to: "AW-11502442847/BF_2CKjkgNQdEN-y5ewq" });
+  }, true);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const panel = document.getElementById("ads-choice");
+    const settings = document.getElementById("ads-settings");
+    settings.hidden = false;
+    settings.onclick = () => {
+      panel.hidden = false;
+      panel.focus();
+    };
+    function update(value) {
+      choice = value;
+      consent("update");
+      loadTag();
+      panel.hidden = choice === "yes" || choice === "no";
+    }
+    panel.hidden = choice === "yes" || choice === "no";
+    for (const button of panel.querySelectorAll("button")) {
+      button.onclick = () => {
+        try { localStorage.setItem(key, button.value); } catch { /* This page only. */ }
+        update(button.value);
+      };
+    }
+    window.addEventListener("storage", event => {
+      if (event.key === key || event.key === null) update(event.newValue);
+    });
+  });
+})();
+</script>
+<style>
+  #ads-settings { display: block; margin: 12px auto 20px; color: #485467; font-size: 14px; text-decoration: underline; }
+  #ads-choice[hidden], #ads-settings[hidden] { display: none; }
+  #ads-choice {
+    position: fixed; z-index: 18; right: 16px; bottom: 20px; width: min(370px, 100% - 32px);
+    padding: 14px 16px; border-radius: 18px; border: 1px solid #ffdcce;
+    background: white; color: #202733; box-shadow: 0 6px 32px #381e1226;
+    font-size: 14px; line-height: 1.6;
+  }
+  #ads-choice div { display: flex; gap: 10px; margin-top: 10px; }
+  #ads-choice button { flex: 1; padding: 9px; border-radius: 12px; font-weight: 700; background: #fff1e8; color: #982914; }
+  #ads-choice button:hover { background: #ffdfcb; }
+  @media (max-width: 800px), (max-height: 480px) {
+    #ads-choice { bottom: calc(86px + env(safe-area-inset-bottom)); max-height: 60dvh; overflow: auto; }
+  }
+</style>
 @seo
-</head><body><div id="root"><a href="@tel">اتصل الآن</a></div><script type="module" src="/src/main.tsx"></script></body></html>
+</head><body><div id="root"><a href="@tel">اتصل الآن</a></div><script type="module" src="/src/main.tsx"></script>
+<button id="ads-settings" type="button" aria-controls="ads-choice" hidden>إعدادات قياس الإعلانات</button>
+<aside id="ads-choice" aria-label="قياس الإعلانات" tabindex="-1" hidden>
+  <p>نستخدم Google لقياس زيارات الموقع دون ملفات تعريف الارتباط. هل تسمح باستخدام هذه الملفات لمشاركة نقرات الاتصال مع Google وقياس نتائج الإعلانات؟</p>
+  <div>
+    <button type="button" value="yes">أوافق</button>
+    <button type="button" value="no">أرفض</button>
+  </div>
+</aside>
+</body></html>
