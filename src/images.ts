@@ -128,7 +128,7 @@ export const logoProps = media.logo
         media.logo,
         [64, 96, 144, 192, 256],
         "(max-width: 560px) 60px, 84px",
-        "/photos/company.webp",
+        "/photos/company.webp?v=green",
       ),
       width: 128,
       height: 128,

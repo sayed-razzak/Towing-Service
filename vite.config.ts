@@ -15,17 +15,10 @@ const font = readFileSync("src/logo.woff", "base64");
 for (const mode of ["full", "dark", "compact"]) {
   const compact = mode === "compact",
     dark = mode === "dark";
-  const icon = dark
-    ? mark
-        .replaceAll("#101d33", "#fff")
-        .replaceAll('"#fff" d="M81', '"#101d33" d="M81')
-        .replaceAll('fill="#fff" cx', 'fill="#101d33" cx')
-        .replace('fill="#fff" d="M27', 'fill="#101d33" d="M27')
-    : mark;
   const width = compact ? 268 : 338;
   writeFileSync(
     "public/" + mode + ".svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 62"><style>@font-face{font-family:brand;src:url(data:font/woff;base64,${font})}text{font-family:brand;fill:${dark ? "white" : "#101d33"}}</style>${icon.replace("<svg ", `<svg x="${width - 110}" y="1" width="110" height="60" `)}<text x="${width - 116}" direction="rtl" y="${compact ? 26 : 40}" font-size="${compact ? 21 : 24}">${compact ? b.brand.replace(" جدة", "") + '<tspan x="152" y="52">جدة</tspan>' : b.brand}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 62"><style>@font-face{font-family:brand;src:url(data:font/woff;base64,${font})}text{font-family:brand;fill:${dark ? "white" : "#101d33"}}</style>${mark.replace("<svg ", `<svg x="${width - 110}" y="1" width="110" height="60" `)}<text x="${width - 116}" direction="rtl" y="${compact ? 26 : 40}" font-size="${compact ? 21 : 24}">${compact ? b.brand.replace(" جدة", "") + '<tspan x="152" y="52">جدة</tspan>' : b.brand}</text></svg>`,
   );
 }
 export default defineConfig({
