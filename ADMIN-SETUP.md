@@ -4,6 +4,23 @@ The public site retains its prerendered defaults. The editor has a separate entr
 
 ## 1. Firebase Spark
 
+### Google Cloud Shell shortcut for the dedicated satha-jeddah project
+
+The project owner can run this once instead of the manual Firebase steps below. Stay on Spark. In the Firebase console, open Authentication → Get started, then create the Standard Firestore database `(default)` in production mode. Choose the permanent region approved by the owner. Leave other services off. If running as a restricted collaborator, have the owner register one Web app first, without Hosting.
+
+From a reviewed checkout of this branch in [Google Cloud Shell](https://shell.cloud.google.com/?project=satha-jeddah), use the account authorized for this project. Keep credentials and the generated file private.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+node scripts/setup-firebase.mjs
+```
+
+The helper checks for an unbilled project and a free-quota database. It registers or reuses the Web app, saves the four browser settings in a new private directory, installs the repository rules, enables email/password and adds the production hostname. It initializes missing homepage and owner records only. It stops for custom rules, a revoked admin or an unverified existing user without a prior grant. If a Google API denies access, use the manual steps below with the project owner. Do not enable billing.
+
+For a newly created account the temporary password is never displayed or saved. Use Firebase Console → Authentication → Users → the nominated account → Reset password. Only the mailbox owner should open the link and set a password. Verify the editor privately before release. Continue with signed uploads in step 2.
+
+### Manual alternative
+
 1. In Firebase Console use the intended Spark project or create a dedicated project on Spark. Skip Analytics, billing, Storage, Functions and Hosting. Register a Web app under Project settings → General → Your apps. Copy the web configuration into a local ignored `.env.local` using the variable names in `.env.example`. Map `apiKey`, `authDomain`, `projectId` and `appId` to their corresponding fields. These are browser configuration values. Never use service account credentials.
 2. Enable Authentication → Sign-in method → Email/Password. Add the production hostname to Authentication → Settings → Authorized domains. For local setup include localhost. Under Users create the nominated administrator using a unique private password managed by the owner. If an account already exists, verify its ownership first. Use the password reset flow for handover. Copy the UID from that account.
 3. Create a Standard Firestore database in Native mode, database ID `(default)`, production mode, on the free quota. Choose the region carefully. It cannot be changed in place. Deploy the repository rules with a signed-in Firebase CLI using the commands below. The rules deny all other collections. Use a dedicated database and review any existing rules before deploying to a shared project.
