@@ -43,19 +43,57 @@ async function readDefaults() {
   return fields;
 }
 
+// Restrict diagnostics to public API identifiers. Some Auth responses include
+// account data, so never print the raw response, request or access token.
+function failureCode(data) {
+  const info = data.error?.details?.find(d => d["@type"]?.endsWith("/google.rpc.ErrorInfo"));
+  const reason = info?.reason || data.error?.status;
+  const permission = info?.metadata?.permission;
+  return [
+    /^[A-Z_]{2,70}$/.test(reason) ? reason : "API_ERROR",
+    /^(firebaseauth|firebase|serviceusage|datastore|firebaserules)\.[a-zA-Z.]+$/.test(permission) ? permission : "",
+  ].filter(Boolean).join(" ");
+}
+
+async function checkAuthAccess(api) {
+  const permissions = ["firebaseauth.configs.get", "firebaseauth.configs.update",
+    "firebaseauth.users.get", "firebaseauth.users.create", "serviceusage.services.use"];
+  const result = await api("https://cloudresourcemanager.googleapis.com/v1/" + project + ":testIamPermissions",
+    "POST", { permissions });
+  const missing = permissions.filter(p => !result.permissions?.includes(p));
+  console.log("Auth IAM check:", missing.length ? "Missing " + missing.join(", ") : "All checked permissions granted.");
+}
+
 function googleClient() {
   const token = execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
   ensure(token, "Authorize Google Cloud Shell first.");
-  return async (url, method = "GET", body, optional = false) => {
-    const result = await fetch(url, {
+  let authProject = false;
+  return async function api(url, method = "GET", body, optional = false) {
+    const isAuth = url.startsWith(auth);
+    const request = useProject => fetch(url, {
       method, redirect: "error", signal: AbortSignal.timeout(30000),
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json",
+        ...(useProject ? { "X-Goog-User-Project": id } : {}),
+      },
       body: body && JSON.stringify(body),
     });
+    let result = await request(isAuth && authProject);
+    // Cloud Shell may default to the SDK quota project. Only retry reads,
+    // using the same identity and the unbilled target project checked below.
+    if (isAuth && !authProject && result.status === 403 && (method === "GET" || url.endsWith(":lookup"))) {
+      console.log("Auth default quota project:", failureCode(await result.json()));
+      authProject = true;
+      result = await request(true);
+    }
     if (optional && result.status === 404) return null;
     const data = await result.json();
-    // Never print response bodies or credentials on errors.
-    ensure(result.ok, "Google API " + result.status + " " + (data.error?.status || "error"));
+    if (!result.ok) {
+      if (isAuth && result.status === 403) {
+        await checkAuthAccess(api).catch(() => console.log("Auth IAM check unavailable."));
+      }
+      const endpoint = isAuth ? new URL(url).pathname.split("/").pop() : new URL(url).hostname;
+      throw Error([method, endpoint, result.status, failureCode(data)].join(" "));
+    }
     return data;
   };
 }
@@ -130,11 +168,12 @@ async function setup() {
   ensure(database.type === "FIRESTORE_NATIVE" && database.databaseEdition !== "ENTERPRISE"
     && database.freeTier === true, "The default native database must have the free quota.");
   const state = await inspectRules(api, source);
-  step("Checking Firebase Authentication. Use Get started in the console first.");
+  step("Reading Firebase Authentication settings.");
   const configUrl = auth + "admin/v2/" + project + "/config";
   const config = await api(configUrl);
   const accounts = auth + "v1/" + project + "/accounts";
   const lookup = async () => (await api(accounts + ":lookup", "POST", { email: [email] })).users?.[0];
+  step("Looking up the nominated Firebase Authentication account.");
   let user = await lookup();
   const adminPath = uid => {
     ensure(/^[A-Za-z0-9_-]{1,128}$/.test(uid), "Check the administrator UID.");
