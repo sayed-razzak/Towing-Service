@@ -1,12 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Pause, Play } from "lucide-react";
-import { photoProps, showcase as photos } from "./images";
+import { displayPhoto, type Photo } from "./content";
 import { Arrows, Dots, swipe } from "./PhotoControls";
 
-const wrap = (index: number) => (index + photos.length) % photos.length;
 const motion = "(prefers-reduced-motion: reduce)";
 
-export function HeroCarousel() {
+export function HeroCarousel({ photos }: { photos: Photo[] }) {
+  const wrap = useCallback(
+    (index: number) => (index + photos.length) % photos.length,
+    [photos.length],
+  );
+
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -48,16 +58,16 @@ export function HeroCarousel() {
   }, []);
 
   useEffect(() => {
-    if (!visible || paused || hover || pressed) return;
+    if (photos.length < 2 || !visible || paused || hover || pressed) return;
     const timer = window.setInterval(() => {
       if (!document.querySelector(".intro")) setStep((current) => current || 1);
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [visible, paused, hover, pressed, interaction]);
+  }, [visible, paused, hover, pressed, interaction, photos.length]);
 
   function move(delta: number) {
     resetTimer((n) => n + 1);
-    if (!step) setStep(delta);
+    if (!step && photos.length > 1) setStep(delta);
   }
   function jump(target: number) {
     const distance = wrap(target - index);
@@ -98,7 +108,7 @@ export function HeroCarousel() {
       next.removeEventListener("load", slide);
       tween?.revert();
     };
-  }, [index, step, direction, reduced]);
+  }, [index, step, direction, reduced, wrap]);
 
   return (
     <div
@@ -139,42 +149,47 @@ export function HeroCarousel() {
         }}
       >
         <div ref={track} className="hero-track">
-          {(visible || step ? [-1, 0, 1] : [0]).map((offset) => {
-            const id =
-              photos[wrap(index + (offset === direction ? step : offset))];
-            return (
-              <div
-                key={id}
-                data-offset={offset}
-                aria-hidden={offset !== 0}
-                style={{ insetInlineStart: offset * 100 + "%" }}
-              >
-                <img
-                  {...photoProps(id, "hero")}
-                  draggable={false}
-                  fetchPriority={offset === 0 ? "high" : "low"}
-                />
-              </div>
-            );
-          })}
+          {((visible || step) && photos.length > 1 ? [-1, 0, 1] : [0]).map(
+            (offset) => {
+              const slot = wrap(index + (offset === direction ? step : offset));
+              return (
+                <div
+                  key={photos.length < 3 ? offset : slot}
+                  data-offset={offset}
+                  aria-hidden={offset !== 0}
+                  style={{ insetInlineStart: offset * 100 + "%" }}
+                >
+                  <img
+                    {...displayPhoto(photos[slot], "hero")}
+                    draggable={false}
+                    fetchPriority={offset === 0 ? "high" : "low"}
+                  />
+                </div>
+              );
+            },
+          )}
         </div>
       </div>
-      <div className="carousel-controls">
-        <Arrows move={move} />
-        <Dots total={photos.length} active={index} jump={jump} />
-        <button
-          type="button"
-          className="playback"
-          aria-label={paused ? "تشغيل العرض التلقائي" : "إيقاف العرض التلقائي"}
-          onClick={() => setPaused(!paused)}
-        >
-          {paused ? (
-            <Play size={17} fill="currentColor" />
-          ) : (
-            <Pause size={17} fill="currentColor" />
-          )}
-        </button>
-      </div>
+      {photos.length > 1 && (
+        <div className="carousel-controls">
+          <Arrows move={move} />
+          <Dots total={photos.length} active={index} jump={jump} />
+          <button
+            type="button"
+            className="playback"
+            aria-label={
+              paused ? "تشغيل العرض التلقائي" : "إيقاف العرض التلقائي"
+            }
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? (
+              <Play size={17} fill="currentColor" />
+            ) : (
+              <Pause size={17} fill="currentColor" />
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

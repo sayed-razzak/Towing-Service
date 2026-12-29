@@ -1,0 +1,14 @@
+name = "satha-upload-signer"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE_ORIGIN = "https://satha-hydraulic-jeddah.vercel.app"
+CLOUDINARY_PRESET = "satha_admin_signed"
+
+[[ratelimits]]
+name = "SIGN_LIMIT"
+namespace_id = "14782"
+simple = { limit = 20, period = 60 }

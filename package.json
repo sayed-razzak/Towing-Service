@@ -20,6 +20,7 @@
   "homepage": "https://github.com/sayed-razzak/Towing-Service#readme",
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "firebase": "^12.19.0",
     "gsap": "^3.15.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",

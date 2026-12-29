@@ -49,7 +49,7 @@ export const galleryPhotos: PhotoId[] = [
   "enclosed-yellow",
 ];
 
-const delivery: Partial<Record<PhotoId, string>> = {
+export const delivery: Partial<Record<PhotoId, string>> = {
   ...published,
   ...media.vehicles,
 };

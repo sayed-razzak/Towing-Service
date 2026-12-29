@@ -21,7 +21,9 @@ import {
 } from "lucide-react";
 import { b } from "./business";
 import { HeroCarousel } from "./HeroCarousel";
-import { photoProps, servicePhotos, logoProps } from "./images";
+import { initial, displayPhoto, type Content } from "./content";
+import { useHomepage } from "./useHomepage";
+import { logoProps } from "./images";
 import { Company, Coverage } from "./Company";
 import { Gallery } from "./Gallery";
 
@@ -145,7 +147,7 @@ function Actions({ dock = false, coverage = false }) {
     </div>
   );
 }
-function Hero() {
+function Hero({ content }: { content: Content }) {
   return (
     <section id="home">
       <div className="wrap">
@@ -153,15 +155,31 @@ function Hero() {
           <div className="status">متاحون لخدمتكم على مدار الساعة</div>
           <div className="heading">
             <img className="seal" {...logoProps} alt={b.brand} />
-            <h1>
-              {b.brand}
+            <h1
+              style={
+                content.headline === initial.headline &&
+                content.subheading === initial.subheading
+                  ? undefined
+                  : {
+                      whiteSpace: "normal",
+                      overflowWrap: "anywhere",
+                      minWidth: 0,
+                    }
+              }
+            >
+              {content.headline}
               <br />
-              <span>داخل وخارج جدة</span>
+              <span>{content.subheading}</span>
             </h1>
           </div>
-          <p>
-            خدمة سحب ونقل السيارات داخل جدة وبين مدن المملكة بأمان وعناية، على
-            مدار 24 ساعة.
+          <p
+            style={
+              content.description === initial.description
+                ? undefined
+                : { whiteSpace: "pre-line", overflowWrap: "anywhere" }
+            }
+          >
+            {content.description}
           </p>
           <Actions />
           <div className="facts">
@@ -175,7 +193,10 @@ function Hero() {
             </a>
           </div>
         </div>
-        <HeroCarousel />
+        <HeroCarousel
+          photos={content.slider}
+          key={JSON.stringify(content.slider)}
+        />
       </div>
     </section>
   );
@@ -212,7 +233,7 @@ function followLight(event: React.PointerEvent<HTMLElement>) {
   card.style.setProperty("--light-y", event.clientY - top + "px");
 }
 
-function Services() {
+function Services({ content }: { content: Content }) {
   return (
     <section id="services" className="wrap blockspace">
       <h2>خدماتنا</h2>
@@ -223,7 +244,10 @@ function Services() {
           return (
             <article key={name} onPointerMove={followLight}>
               <div className="thumb">
-                <img loading="lazy" {...photoProps(servicePhotos[i], "card")} />
+                <img
+                  loading="lazy"
+                  {...displayPhoto(content.services[i], "card")}
+                />
               </div>
               <div className="service-detail">
                 <i>
@@ -356,6 +380,7 @@ function Footer() {
   );
 }
 export function App() {
+  const content = useHomepage();
   useEffect(() => {
     if (
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -378,7 +403,7 @@ export function App() {
     <>
       <Header />
       <main>
-        <Hero />
+        <Hero content={content} />
         <Company />
         <Coverage>
           <div className="area-call">
@@ -386,8 +411,11 @@ export function App() {
             <Actions coverage />
           </div>
         </Coverage>
-        <Services />
-        <Gallery />
+        <Services content={content} />
+        <Gallery
+          photos={content.gallery}
+          key={JSON.stringify(content.gallery)}
+        />
         <Benefits />
         <Location />
       </main>

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { Arrows, Dots, swipe } from "./PhotoControls";
-import { photoProps, galleryPhotos } from "./images";
+import { displayPhoto, type Photo } from "./content";
 
-const count = galleryPhotos.length;
 const wrap = (i: number, size: number) => (i + size) % size;
-export function Gallery() {
+export function Gallery({ photos: galleryPhotos }: { photos: Photo[] }) {
+  const count = galleryPhotos.length;
   const strip = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -71,7 +71,7 @@ export function Gallery() {
         {galleryPhotos.map((id, i) => (
           <button
             type="button"
-            key={id}
+            key={i}
             aria-haspopup="dialog"
             onClick={(e) => {
               opener.current = e.currentTarget;
@@ -80,7 +80,7 @@ export function Gallery() {
             }}
           >
             <img
-              {...photoProps(id, "gallery")}
+              {...displayPhoto(id, "gallery")}
               loading="lazy"
               draggable={false}
             />
@@ -128,7 +128,7 @@ export function Gallery() {
             >
               <img
                 key={index}
-                {...photoProps(galleryPhotos[index], "lightbox")}
+                {...displayPhoto(galleryPhotos[index], "lightbox")}
                 draggable={false}
               />
             </div>

@@ -1,0 +1,11 @@
+{
+  "name": "satha-upload-signer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  }
+}

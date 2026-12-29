@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Connect } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,8 +21,23 @@ for (const mode of ["full", "dark", "compact"]) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 62"><style>@font-face{font-family:brand;src:url(data:font/woff;base64,${font})}text{font-family:brand;fill:${dark ? "white" : "#101d33"}}</style>${mark.replace("<svg ", `<svg x="${width - 110}" y="1" width="110" height="60" `)}<text x="${width - 116}" direction="rtl" y="${compact ? 26 : 40}" font-size="${compact ? 21 : 24}">${compact ? b.brand.replace(" جدة", "") + '<tspan x="152" y="52">جدة</tspan>' : b.brand}</text></svg>`,
   );
 }
+const adminRoute: Connect.NextHandleFunction = (req, _res, next) => {
+  if (/^\/admin(\/dashboard)?\/?$/.test(req.url?.split("?")[0] || ""))
+    req.url = "/admin.html";
+  next();
+};
 export default defineConfig({
+  build: { rollupOptions: { input: ["index.html", "admin.html"] } },
   plugins: [
+    {
+      name: "admin-routes",
+      configureServer(server) {
+        server.middlewares.use(adminRoute);
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(adminRoute);
+      },
+    },
     react(),
     tailwind(),
     {
