@@ -1,8 +1,9 @@
 // Run in an interactive Google Cloud Shell, outside the public app.
 // No credentials in command arguments, the checkout, or terminal output.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
+import { tmpdir } from "node:os";
 import { Writable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -59,42 +60,93 @@ async function cloudinary(key, secret) {
   console.log("Signed Cloudinary preset verified.");
 }
 
-async function accountCheck(account, token) {
-  requireOK(/^[a-f0-9]{32}$/.test(account), "Invalid Cloudflare Account ID.");
-  const base = "https://api.cloudflare.com/client/v4/accounts/" + account + "/workers";
-  const headers = { Authorization: "Bearer " + token };
-  const response = await request(base + "/subdomain", { headers });
-  requireOK(response.ok, "Check Workers Scripts Edit access and the workers.dev subdomain (" + response.status + ").");
-  const domain = (await response.json()).result?.subdomain;
-  requireOK(/^[a-z0-9-]{1,63}$/.test(domain || ""), "First choose a workers.dev subdomain on Workers Free.");
-  const found = await request(base + "/scripts/" + worker + "/settings", { headers });
-  requireOK(found.status === 404, found.ok ? "Worker already exists. Stopped without replacing it." :
-    "Cannot verify the Worker name (" + found.status + ").");
-  return "https://" + worker + "." + domain + ".workers.dev/sign";
-}
-
-function deploy(account, token, key, secret) {
-  // Google Cloud Shell mounts /dev/shm in memory. Do not fall back to disk.
-  const temp = mkdtempSync("/dev/shm/satha-");
+// Package with the pinned CLI before prompting. Neither CLI nor disk needs
+// access to the user's token, the API key or the Cloudinary secret.
+async function bundle() {
+  const temp = mkdtempSync(tmpdir() + "/satha-worker-");
   try {
-    const file = temp + "/secrets.json";
-    writeFileSync(file, JSON.stringify({
-      FIREBASE_PROJECT_ID: "satha-jeddah", CLOUDINARY_API_KEY: key, CLOUDINARY_API_SECRET: secret,
-    }), { flag: "wx", mode: 0o600 });
-    const run = spawnSync("wrangler", ["deploy", "--secrets-file", file], {
-      cwd: directory, timeout: 120000, encoding: "utf8",
+    const file = temp + "/worker.multipart";
+    const run = spawnSync("wrangler", ["deploy", "--dry-run", "--outfile", file], {
+      cwd: directory, timeout: 90000, encoding: "utf8",
       env: {
         PATH: process.env.PATH, HOME: temp, CI: "true",
-        CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token,
         WRANGLER_SEND_METRICS: "false", WRANGLER_HIDE_BANNER: "true",
       },
     });
-    // Suppress CLI logs which could include private account values.
-    const code = run.stderr?.match(/code: (\d{3,8})\b/i)?.[1];
-    requireOK(run.status === 0, "Check Cloudflare Workers for deployment status." + (code ? " Cloudflare code " + code : ""));
+    requireOK(run.status === 0, "Worker packaging failed. Check Node 22.19+ and the pinned Wrangler installation.");
+    const bytes = readFileSync(file);
+    const boundary = bytes.subarray(2, bytes.indexOf(13)).toString();
+    const form = await new Response(bytes, {
+      headers: { "Content-Type": "multipart/form-data; boundary=" + boundary },
+    }).formData();
+    const meta = JSON.parse(form.get("metadata"));
+    requireOK(meta.main_module === "index.js" && form.get("index.js")?.size &&
+      meta.bindings.some(b => b.name === "SIGN_LIMIT" && b.type === "ratelimit") &&
+      meta.bindings.some(b => b.name === "SITE_ORIGIN" && b.text === site) &&
+      meta.bindings.some(b => b.name === "CLOUDINARY_PRESET" && b.text === preset),
+      "Unexpected Worker bundle or configuration.");
+    console.log("Worker package verified.");
+    return { form, meta };
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
+}
+
+async function cloudflare(step, url, init, allowMissing = false) {
+  console.log("→", step);
+  const response = await request(url, init).catch(() => null);
+  requireOK(response, step + ": network error. Check your connection and retry.");
+  const data = await response.json().catch(() => null);
+  const code = Number(data?.errors?.[0]?.code);
+  if (allowMissing && response.status === 404 && code === 10007) return null;
+  // API messages can contain submitted values. Print only the step and codes.
+  requireOK(response.ok && data?.success === true, step + ": HTTP " + response.status +
+    (Number.isSafeInteger(code) ? ", Cloudflare code " + code : ""));
+  return data.result;
+}
+
+async function deploy(account, token, key, secret, { form, meta }) {
+  requireOK(/^[a-f0-9]{32}$/.test(account), "Invalid Cloudflare Account ID.");
+  const base = "https://api.cloudflare.com/client/v4/accounts/" + account + "/workers";
+  const headers = { Authorization: "Bearer " + token };
+  const { subdomain } = await cloudflare("Checking workers.dev", base + "/subdomain", { headers });
+  requireOK(/^[a-z0-9-]{1,63}$/.test(subdomain || ""), "First choose a workers.dev subdomain on Workers Free.");
+  const url = "https://" + worker + "." + subdomain + ".workers.dev/sign";
+  const script = base + "/scripts/" + worker;
+  const current = await cloudflare("Checking Worker name", script + "/settings", { headers }, true);
+  if (current) {
+    // A previous run may have uploaded the Worker but failed to enable its URL.
+    // Never replace an existing script or expose a different one.
+    const match = meta.bindings.every(b => current.bindings?.some(c =>
+      c.type === b.type && c.name === b.name && c.text === b.text));
+    const secrets = ["CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "FIREBASE_PROJECT_ID"];
+    requireOK(match && secrets.every(name => current.bindings.some(b =>
+      b.name === name && b.type === "secret_text")), "Worker already exists with different settings. No changes.");
+    const remote = await request(script, { headers });
+    const source = remote.ok && await remote.formData().catch(() => null);
+    const module = source && source.get(meta.main_module);
+    requireOK(module instanceof Blob && await module.text() === await form.get(meta.main_module).text(),
+      "Worker already exists. Could not verify identical code. No changes.");
+    console.log("Identical Worker found. Skipping upload.");
+  } else {
+    for (const [name, text] of Object.entries({
+      FIREBASE_PROJECT_ID: "satha-jeddah", CLOUDINARY_API_KEY: key, CLOUDINARY_API_SECRET: secret,
+    })) meta.bindings.push({ type: "secret_text", name, text });
+    delete meta.keep_bindings;
+    form.set("metadata", JSON.stringify(meta));
+    await cloudflare("Uploading Worker and secret bindings", script + "?excludeScript=true", {
+      method: "PUT", headers: { ...headers, "If-None-Match": "*" }, body: form,
+    });
+  }
+  const route = script + "/subdomain";
+  const status = await cloudflare("Checking public route", route, { headers });
+  if (!status?.enabled) {
+    await cloudflare("Enabling workers.dev route", route, {
+      method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: true, previews_enabled: false }),
+    });
+  }
+  await verify(url);
 }
 
 async function verify(url) {
@@ -114,10 +166,7 @@ async function verify(url) {
 async function main() {
   requireOK(process.stdin.isTTY && process.stdout.isTTY, "Use an interactive Cloud Shell terminal.");
   const presetOnly = process.argv[2] === "--preset-only";
-  if (!presetOnly) {
-    requireOK(spawnSync("wrangler", ["--version"], { cwd: directory }).status === 0,
-      "Install Wrangler using the setup command first.");
-  }
+  const pack = presetOnly ? null : await bundle();
   console.log("Cloudinary ddxjgw0im. Inputs will not appear as you paste.");
   const key = await prompt("Cloudinary API key");
   const secret = await prompt("Cloudinary API secret");
@@ -126,10 +175,7 @@ async function main() {
   console.log("Use a Workers Free account with a registered workers.dev subdomain.");
   const account = await prompt("Cloudflare Account ID");
   const token = await prompt("Temporary Cloudflare Workers Scripts Edit token");
-  const url = await accountCheck(account, token);
-  console.log("Deploying " + worker + " to Workers …");
-  deploy(account, token, key, secret);
-  await verify(url);
+  await deploy(account, token, key, secret, pack);
 }
 
 await main().catch(error => {
