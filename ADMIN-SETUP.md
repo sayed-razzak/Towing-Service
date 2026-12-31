@@ -37,6 +37,20 @@ The public page reads one document per load with Firestore Lite. Only the latest
 
 ## 2. Signed uploads
 
+### Phone or Google Cloud Shell
+
+Use a private Cloud Shell session on your own device and a reviewed checkout of this branch. Run from the repository root. To create or check **only** the signed preset, use `node scripts/setup-uploads.mjs --preset-only`. It reads the API key and secret for Cloudinary environment `ddxjgw0im` from hidden prompts. It leaves existing presets alone and stops if their settings are incompatible.
+
+For the full setup, first choose a workers.dev subdomain on the intended **Cloudflare Workers Free** account. Copy its Account ID. In My Profile → API Tokens, create a short-lived custom token with Account → Workers Scripts → Edit restricted to that account. This grants editing access to Workers on the account. Revoke the token after setup. Use Node 22.19+ or 24 LTS.
+
+```sh
+(cd worker && npm ci --ignore-scripts --no-fund --no-audit && npm exec --yes --package=wrangler@4.177.0 -- node ../scripts/setup-uploads.mjs)
+```
+
+Paste each value **only** at its labeled terminal prompt. Never paste credentials in a shell command or chat. The helper checks or creates the preset, checks the Cloudflare account and Worker name, then asks Wrangler to deploy with the Cloudinary credentials as Worker secrets. The temporary secrets file is restricted to the current user in Cloud Shell's in-memory filesystem and removed on exit. Existing Workers are left alone. A successful run checks the production origin preflight and denial of anonymous uploads and prints the public signer URL for step 3. This does not test an authenticated upload. Verify that separately after the owner sets their password.
+
+### Manual alternative
+
 1. In the existing Cloudinary environment `ddxjgw0im` create a **signed** upload preset named `satha_admin_signed`. Allow only jpg, jpeg, png and webp. Use dynamic folders, keep the supplied public ID, disable overwriting and avoid adding a second path prefix. The Worker signs the exact asset folder and public ID under `satha-hydraulic-jeddah/admin`. Do not enable unsigned uploads. The app and signer limit declared size to 10,000,000 bytes. Direct signatures cover parameters, not file bytes. Keep the account's actual 10 MiB image upload ceiling and format restrictions enabled. Confirm those restrictions in a real upload test before handover.
 2. On a Cloudflare Workers Free account, deploy the Worker from the `worker` directory. Verify `SITE_ORIGIN` is the exact production origin without a trailing slash. Use the prompts for secrets. Never put Cloudinary credentials in Vite, Git, screenshots or chat. The signer fails closed until configured.
 
